@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>段考闖關王：遊戲式複習</title>
+<meta name="claude:search" content="一個用打怪闖關方式複習的選擇題網站。選擇科目後答題，答對攻擊怪物、答錯扣血，累積經驗值升級。內附生物、地理、數學題目，也可貼上自己的題目。類似小遊戲式的刷題練習。">
+<style>
+:root{--bg:#f4f1ff;--card:#fff;--tx:#241b3a;--mu:#6b6285;--pr:#6c4cff;--ok:#1fa971;--no:#e5484d;--bd:#ddd5f5;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17132a;--card:#241e3f;--tx:#f1edff;--mu:#a79fc4;--pr:#8f78ff;--bd:#3a3260;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17132a;--card:#241e3f;--tx:#f1edff;--mu:#a79fc4;--pr:#8f78ff;--bd:#3a3260;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.6}
+#app{max-width:560px;margin:0 auto;padding:16px}
+h1{margin:8px 0 0;font-size:26px}h2{font-size:19px;margin:8px 0 14px}h3{margin:18px 0 8px}
+.mu{color:var(--mu);font-size:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin:12px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{font:inherit;color:var(--tx);background:var(--card);border:2px solid var(--bd);border-radius:12px;padding:12px;cursor:pointer;text-align:left}
+button:hover{border-color:var(--pr)}
+button.go{background:var(--pr);border-color:var(--pr);color:#fff;text-align:center;width:100%;margin-top:10px;font-weight:700}
+.opt{display:block;width:100%;margin:8px 0}
+.opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,var(--card))}
+.opt.no{border-color:var(--no);background:color-mix(in srgb,var(--no) 18%,var(--card))}
+.bar{height:12px;border-radius:9px;background:var(--bd);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--pr);transition:width .4s}
+.bar.red i{background:var(--no)}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:15px}
+.mon{text-align:center;margin:10px 0}.mon div:first-child{font-size:64px}
+.tag{font-size:12px;background:var(--pr);color:#fff;border-radius:8px;padding:2px 8px}
+.shake{animation:sh .3s}@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+textarea{width:100%;min-height:90px;box-sizing:border-box;font:inherit;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:8px}
+#fb{margin-top:8px;text-align:center;font-weight:700}button:disabled{color:var(--tx);opacity:1;cursor:default}.sm{padding:4px 10px;font-size:13px}input{width:100%;box-sizing:border-box;font:inherit;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:10px}
+</style></head><body><div id="app"></div>
+<script>
+const Q=[
+['生物','神經系統的基本構造與功能單位是什麼？',['神經元','肌肉纖維','紅血球','腺體'],0,'神經元（神經細胞）是神經系統的基本單位，負責傳遞訊息。'],
+['生物','中樞神經系統由哪些構造組成？',['腦和脊髓','腦和神經','脊髓和神經','腦和感覺器官'],0,'中樞神經系統＝腦＋脊髓，其餘神經屬於周圍神經系統。'],
+['生物','膝跳反射的反射中樞在哪裡？',['脊髓','大腦','小腦','延腦'],0,'膝跳反射不必經過大腦，由脊髓直接處理，所以反應很快。'],
+['生物','負責維持身體平衡、協調肌肉動作的是？',['小腦','大腦','延腦','脊髓'],0,'小腦掌管身體平衡與動作協調。'],
+['生物','控制心跳、呼吸等生命活動的是？',['延腦','小腦','大腦','腦下垂體'],0,'延腦是維持生命的重要中樞。'],
+['生物','能使血糖下降的激素是？',['胰島素','腎上腺素','生長激素','甲狀腺素'],0,'胰島素由胰臟的胰島分泌，使血糖降低。'],
+['生物','分泌生長激素、並調控其他內分泌腺的是？',['腦下垂體','甲狀腺','胰臟','腎上腺'],0,'腦下垂體分泌生長激素，也被稱為內分泌腺的主宰。'],
+['生物','內分泌腺的特徵是？',['沒有導管，激素經血液運送','有導管，把分泌物送到體外','只存在於腦部','只分泌酵素'],0,'內分泌腺沒有導管，激素直接進入血液運送到全身。'],
+['地理','臺灣夏季盛行什麼風？',['西南風','東北風','西北風','東南風'],0,'夏季盛行西南季風，冬季盛行東北季風。'],
+['地理','冬季東北季風使哪個地區降雨較多？',['北部與東北部','西南部','澎湖','中央山脈西側'],0,'東北季風帶來水氣，迎風面的北部、東北部冬季多雨。'],
+['地理','臺灣的梅雨主要出現在幾月？',['5～6月','7～9月','11～12月','1～2月'],0,'梅雨出現在春末夏初，約5～6月。'],
+['地理','颱風最常侵襲臺灣的季節是？',['夏、秋季','冬季','初春','全年一樣多'],0,'颱風多發生在夏、秋季，其中7～9月最頻繁。'],
+['地理','一般說法中，北回歸線以北與以南分別屬於？',['亞熱帶、熱帶','熱帶、亞熱帶','溫帶、熱帶','寒帶、溫帶'],0,'北回歸線通過嘉義、花蓮一帶，以北為亞熱帶，以南為熱帶。'],
+['地理','冬季西南部降雨偏少的原因是？',['位於東北季風的背風側','離海太遠','緯度太高','沒有颱風'],0,'西南部冬季位於背風側，水氣少而偏乾燥。'],
+['地理','山區氣溫通常比平地低，主要受什麼影響？',['海拔高度','經度','洋流','季風'],0,'海拔愈高，氣溫愈低。'],
+['地理','颱風對臺灣的好處之一是？',['補充水資源','降低海拔','減少季風','讓冬天變長'],0,'颱風帶來豐沛雨量，是水庫重要的水源。'],
+['數學','解 x＋5＝12，x＝？',['7','17','－7','60'],0,'兩邊同減5，x＝7。'],
+['數學','解 3x＝18，x＝？',['6','15','21','54'],0,'兩邊同除以3，x＝6。'],
+['數學','解 2x－3＝9，x＝？',['6','3','12','－3'],0,'先加3得 2x＝12，再除以2，x＝6。'],
+['數學','解 5x＋2＝3x＋10，x＝？',['4','6','2','－4'],0,'移項得 2x＝8，所以 x＝4。'],
+['數學','解 3(x－2)＝12，x＝？',['6','2','4','10'],0,'先除以3得 x－2＝4，所以 x＝6。'],
+['數學','解 x÷4＝5，x＝？',['20','9','1.25','1'],0,'兩邊同乘4，x＝20。'],
+['數學','「某數的2倍減7等於13」，某數是？',['10','3','13','－10'],0,'列式 2x－7＝13，解得 x＝10。'],
+['數學','三個連續整數的和是33，最小的是？',['10','11','9','12'],0,'設最小為 x：x＋(x＋1)＋(x＋2)＝33，x＝10。'],
+['生物','感覺神經元的功能是什麼？',['將訊息由感覺器官傳向中樞','將中樞的命令傳向肌肉','在中樞內整合訊息','分泌激素'],0,'感覺神經元負責把刺激的訊息傳到中樞神經。'],
+['生物','運動神經元的功能是什麼？',['將中樞的命令傳向肌肉或腺體','將外界刺激傳向腦','儲存記憶','運送氧氣'],0,'運動神經元把命令傳給動器（肌肉或腺體），使身體做出反應。'],
+['生物','神經元中，主要負責接收訊息的構造是？',['樹突','軸突','髓鞘','細胞膜外的血管'],0,'樹突接收訊息，軸突把訊息傳離細胞本體。'],
+['生物','軸突的主要功能是？',['把訊息傳離細胞本體','接收外界刺激','儲存遺傳物質','合成激素'],0,'訊息由樹突和細胞本體，經軸突往外傳遞。'],
+['生物','下列關於反射的敘述，何者正確？',['反應快速，不必經過大腦思考','一定要經過大腦判斷','速度很慢','只在睡覺時發生'],0,'反射是快速、自動的反應，能幫助我們避開危險。'],
+['生物','手碰到很燙的東西立刻縮手，反射中樞在哪裡？',['脊髓','大腦','小腦','腦下垂體'],0,'縮手反射由脊髓處理，之後才感覺到痛。'],
+['生物','大腦的主要功能是？',['思考、記憶、學習與整合感覺','維持身體平衡','控制心跳與呼吸','分泌生長激素'],0,'大腦負責高等的思考、記憶與判斷。'],
+['生物','脊髓受到什麼構造保護？',['脊椎骨','肋骨','頭骨','骨盆'],0,'腦由頭骨保護，脊髓由脊椎骨保護。'],
+['生物','反射弧的正確傳遞順序是？',['感覺器官→感覺神經→中樞→運動神經→動器','感覺器官→運動神經→中樞→感覺神經→動器','中樞→感覺器官→動器','動器→中樞→感覺器官'],0,'先感受刺激，經感覺神經傳到中樞，再由運動神經傳給動器。'],
+['生物','緊急或緊張時，腎上腺素會使身體產生什麼變化？',['心跳加快、血壓上升','血糖下降','骨骼加速生長','新陳代謝變慢'],0,'腎上腺素讓身體進入備戰狀態。'],
+['生物','甲狀腺素的合成需要哪一種元素？',['碘','鈣','鐵','鈉'],0,'缺碘容易造成甲狀腺腫大（俗稱大脖子）。'],
+['生物','幼年時生長激素分泌不足，可能造成？',['侏儒症','巨人症','糖尿病','甲狀腺腫大'],0,'幼年生長激素不足會長不高，過多則可能造成巨人症。'],
+['生物','胰島素分泌不足或無法正常作用，可能造成？',['糖尿病','侏儒症','甲狀腺腫大','夜盲症'],0,'胰島素無法順利降低血糖，血糖就會偏高，形成糖尿病。'],
+['生物','關於激素的敘述，何者正確？',['量很少，但作用很大','需要大量才有效','不經血液運送','只作用在分泌它的腺體'],0,'激素經血液運送到全身，作用在特定的目標器官。'],
+['生物','比較神經調節與激素調節，何者正確？',['神經調節較快速、持續時間短','神經調節較慢、持續較久','激素調節比神經調節快','兩者速度完全相同'],0,'神經調節反應快、時間短；激素調節反應較慢、作用較持久。'],
+['生物','下列哪一個屬於內分泌腺？',['甲狀腺','唾液腺','汗腺','淚腺'],0,'唾液腺、汗腺、淚腺有導管，屬外分泌腺；甲狀腺沒有導管。'],
+['生物','突然遇到強光，瞳孔立刻縮小，這屬於？',['反射','學習行為','激素調節','消化作用'],0,'這是不需思考的快速反應，屬於反射。'],
+['地理','下列何者不是影響臺灣氣候的主要因素？',['人口數量','季風','地形','緯度'],0,'影響氣候的因素有緯度、海陸位置、地形、洋流、季風等。'],
+['地理','季風形成的主要原因是？',['海洋與陸地受熱不均，造成氣壓差','地球自轉變快','月球引力','火山活動'],0,'海陸受熱快慢不同，使氣壓不同，風向隨季節改變。'],
+['地理','夏季西南季風的性質是？',['來自海洋，高溫潮濕','來自大陸，寒冷乾燥','來自極地，冰冷','沒有水氣'],0,'夏季風自海洋吹向陸地，帶來高溫與水氣。'],
+['地理','臺灣降雨的季節分布大致是？',['夏季多、冬季少，西南部特別明顯','冬季最多','四季完全一樣','春季最多'],0,'夏季有颱風、雷陣雨與西南氣流，雨量較多。'],
+['地理','冬季臺灣的氣溫分布大致是？',['北部較低、南部較高','南部較低、北部較高','全臺完全相同','東部最低'],0,'冬季北部受東北季風影響較冷，南部較溫暖。'],
+['地理','夏季臺灣的南北氣溫差異如何？',['全臺高溫，南北差異小','北部比南部熱很多','南部比北部冷很多','東西差異最大'],0,'夏季全臺普遍炎熱，南北溫差不大。'],
+['地理','颱風通常形成在哪裡？',['熱帶海洋','寒帶陸地','溫帶沙漠','高山地區'],0,'颱風在水溫高的熱帶海洋上形成。'],
+['地理','東北季風遇到山脈被迫上升，在迎風面降雨，稱為？',['地形雨','對流雨','颱風雨','鋒面雨'],0,'氣流遇山爬升、冷卻凝結成雨，稱為地形雨。'],
+['地理','夏季午後常見的雷陣雨屬於？',['對流雨','地形雨','鋒面雨','颱風雨'],0,'午後地面受熱強，空氣上升旺盛，形成對流雨。'],
+['地理','梅雨主要是由什麼天氣系統帶來的？',['鋒面','颱風','冬季季風','焚風'],0,'春末夏初的滯留鋒面帶來連續降雨，稱為梅雨。'],
+['地理','臺灣降雨的特色及因應方式，何者正確？',['降雨季節與地區分布不均，需靠水庫調節','全年均勻，不需要水庫','只在冬季下雨','完全沒有颱風'],0,'降雨集中在夏季與迎風面，因此要興建水庫儲水。'],
+['地理','其他條件相同時，緯度愈低，氣溫通常？',['愈高','愈低','不變','忽高忽低'],0,'低緯度接收的太陽熱量較多，氣溫較高。'],
+['地理','一般說法，海拔每升高100公尺，氣溫約下降多少？',['約0.6°C','約6°C','約0.06°C','約16°C'],0,'海拔每升高100公尺，氣溫約下降0.6°C，所以高山較涼。'],
+['地理','流經臺灣東側海域的暖流是？',['黑潮','親潮','加州洋流','祕魯洋流'],0,'黑潮是由南往北的暖流，使臺灣東部沿海氣候較溫暖。'],
+['地理','冬季東北季風的性質大致是？',['來自大陸，氣溫較低','來自南方海洋，高溫','來自赤道，極潮濕','沒有風向'],0,'冬季風從大陸吹向海洋，使臺灣氣溫下降。'],
+['地理','颱風可能帶來的災害不包括？',['長期乾旱','強風','豪雨造成淹水','土石流'],0,'颱風帶來強風豪雨，可能造成淹水與土石流，並非乾旱。'],
+['數學','解 x－7＝3，x＝？',['10','4','－4','21'],0,'兩邊同加7，x＝10。'],
+['數學','解 4x＝－20，x＝？',['－5','5','－16','80'],0,'兩邊同除以4，x＝－5。'],
+['數學','解 －2x＝14，x＝？',['－7','7','12','－28'],0,'兩邊同除以－2，x＝－7。'],
+['數學','解 3x＋1＝16，x＝？',['5','15','17','1'],0,'先減1得 3x＝15，再除以3，x＝5。'],
+['數學','解 7－x＝2，x＝？',['5','9','－5','－9'],0,'兩邊同減7得 －x＝－5，所以 x＝5。'],
+['數學','解 2(x＋3)＝14，x＝？',['4','11','5','1'],0,'先除以2得 x＋3＝7，所以 x＝4。'],
+['數學','解 x÷3＋2＝5，x＝？',['9','1','21','3'],0,'先減2得 x÷3＝3，再乘3，x＝9。'],
+['數學','解 4x－5＝2x＋9，x＝？',['7','2','14','－7'],0,'移項得 2x＝14，x＝7。'],
+['數學','解 6x－4＝2x＋8，x＝？',['3','1','5','－3'],0,'移項得 4x＝12，x＝3。'],
+['數學','移項時，必須注意什麼？',['移到等號另一邊要變號','移項後符號不變','只能移整數','不可以移項'],0,'加變減、減變加，這是等量公理的簡便寫法。'],
+['數學','下列哪一個是一元一次方程式？',['2x＋1＝7','x²＝4','x＋y＝3','3x＋1＞7'],0,'只有一個未知數，且未知數最高次方為1，才是一元一次方程式。'],
+['數學','方程式 3x－6＝0 的解是？',['2','－2','6','18'],0,'3x＝6，所以 x＝2。'],
+['數學','某數的3倍加5等於20，某數是？',['5','15','25','8'],0,'3x＋5＝20，3x＝15，x＝5。'],
+['數學','小明原有 x 元，花掉45元後剩75元，他原有多少元？',['120','30','75','45'],0,'列式 x－45＝75，x＝120。'],
+['數學','長方形周長30，長比寬多3，寬是多少？',['6','9','7.5','12'],0,'設寬為 w：2(w＋w＋3)＝30，w＝6。'],
+['數學','爸爸40歲、兒子10歲，幾年後爸爸的年齡是兒子的3倍？',['5年後','10年後','15年後','3年後'],0,'40＋x＝3(10＋x)，解得 x＝5。'],
+['數學','解 x－3＝2x＋1，x＝？',['－4','4','－2','2'],0,'移項得 －x＝4，所以 x＝－4。'],
+['數學','兩個連續偶數的和是26，較小的是？',['12','13','11','14'],0,'x＋(x＋2)＝26，x＝12（另一個是14）。'],
+['數學','解 0.5x＝3，x＝？',['6','1.5','3.5','0.15'],0,'兩邊同乘2，x＝6。']];
+const ico={'全部':'🏰','生物':'🧬','地理':'🌏','數學':'🧮','自訂':'📝'},mons={'全部':'🐉','生物':'🦠','地理':'🌪️','數學':'👾','自訂':'🐲'};
+const app=document.getElementById('app');
+let st={xp:0,custom:[],players:[],cur:''},G,T;
+try{st=Object.assign(st,JSON.parse(localStorage.getItem('rv')||'{}'))}catch(e){}
+let bad=false;try{localStorage.setItem('rvt','1')}catch(e){bad=true}
+const save=()=>{try{localStorage.setItem('rv',JSON.stringify(st))}catch(e){bad=true}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const all=()=>Q.concat(st.custom);
+const shuf=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+const me=()=>{const p=st.players.find(p=>p.n==st.cur);if(p){p.coins=p.coins||0;p.inv=p.inv||{h:0,f:0};p.own=p.own||[]}return p};
+const SHOP=[
+{id:'h',t:'use',e:'🧪',n:'補血藥水',d:'答題時回復1顆愛心（最多3顆）',c:30},
+{id:'f',t:'use',e:'✂️',n:'刪去選項',d:'答題時刪去2個錯誤選項',c:40},
+{id:'s1',t:'skin',e:'🐲',n:'火龍',c:50},{id:'s2',t:'skin',e:'👻',n:'幽靈',c:60},{id:'s3',t:'skin',e:'👹',n:'鬼王',c:80},
+{id:'s4',t:'skin',e:'🤖',n:'機器人',c:100},{id:'s5',t:'skin',e:'🦖',n:'暴龍',c:120},
+{id:'t1',t:'title',e:'🎖️',n:'複習新星',c:60},{id:'t2',t:'title',e:'⚔️',n:'段考戰神',c:150},{id:'t3',t:'title',e:'👑',n:'題庫之王',c:300}];
+const skin=()=>{const s=SHOP.find(x=>x.id==me().skin);return s?s.e:''};
+const tt=()=>{const s=SHOP.find(x=>x.id==me().title);return s?` <span class="tag">${s.e} ${s.n}</span>`:''};
+function shop(msg){
+ const p=me();
+ const row=s=>`<div class="card"><div class="top"><span><b>${s.e} ${s.n}</b>${s.d?`<br><span class="mu">${s.d}</span>`:''}</span><button class="sm" data-a="${s.id}">${s.t=='use'?`購買 ${s.c}💰（持有 ${p.inv[s.id]||0}）`:p.own.includes(s.id)?(p[s.t]==s.id?'已裝備・取消':'裝備'):`購買 ${s.c}💰`}</button></div></div>`;
+ const sec=(t,h)=>`<h3>${h}</h3>${SHOP.filter(s=>s.t==t).map(row).join('')}`;
+ app.innerHTML=`<div class="top"><h1>🛒 商店</h1><button class="sm" id="bk">← 回首頁</button></div><div class="card">💰 <b>${p.coins}</b> 金幣<br><span class="mu">答對一題 +5，通關再 +20。</span></div>${msg?`<p><b>${esc(msg)}</b></p>`:''}${sec('use','道具（答題時使用）')}${sec('skin','怪物造型')}${sec('title','稱號')}`;
+ app.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{
+  const s=SHOP.find(x=>x.id==b.dataset.a);
+  if(s.t=='use'||!p.own.includes(s.id)){
+   if(p.coins<s.c)return shop('金幣不夠，再去答題賺一點吧！');
+   p.coins-=s.c;
+   if(s.t=='use')p.inv[s.id]=(p.inv[s.id]||0)+1;else{p.own.push(s.id);p[s.t]=s.id}
+   save();shop('購買成功：'+s.n);
+  }else{p[s.t]=p[s.t]==s.id?'':s.id;save();shop()}
+ });
+ document.getElementById('bk').onclick=home;
+}
+const warn=()=>bad?'<p class="mu">⚠️ 這個瀏覽器無法自動儲存資料（可能是無痕模式），這次的進度關掉就會消失，請用下方的存檔代碼備份。</p>':'';
+const box=()=>`<details class="card"><summary>💾 存檔與備份（換裝置用）</summary><p class="mu">按「產生存檔代碼」複製起來，到另一台裝置貼上再按「匯入存檔」，就能帶走所有玩家的進度。</p><textarea id="code" placeholder="存檔代碼"></textarea><div class="grid"><button class="sm" id="exp">產生存檔代碼</button><button class="sm" id="imp">匯入存檔</button></div><div id="cm" class="mu"></div></details>`;
+function bindBox(done){
+ const c=document.getElementById('code'),m=t=>{document.getElementById('cm').textContent=t};
+ document.getElementById('exp').onclick=()=>{
+  c.value=btoa(unescape(encodeURIComponent(JSON.stringify({v:1,players:st.players}))));c.select();
+  try{navigator.clipboard.writeText(c.value).then(()=>m('已複製！'),()=>m('請手動全選複製上面的代碼。'))}catch(e){m('請手動全選複製上面的代碼。')}};
+ document.getElementById('imp').onclick=()=>{
+  try{const d=JSON.parse(decodeURIComponent(escape(atob(c.value.trim()))));
+   if(!d||!Array.isArray(d.players))throw 0;
+   let n=0;d.players.forEach(p=>{if(!p||typeof p.n!='string'||!p.n.trim())return;
+    const own=(Array.isArray(p.own)?p.own:[]).filter(x=>SHOP.some(s=>s.id==x)),q={n:p.n.trim().slice(0,12),xp:+p.xp||0,g:+p.g||0,w:+p.w||0,coins:+p.coins||0,inv:{h:+(p.inv&&p.inv.h)||0,f:+(p.inv&&p.inv.f)||0},own,skin:own.includes(p.skin)?p.skin:'',title:own.includes(p.title)?p.title:''},o=st.players.find(x=>x.n==q.n);
+    if(!o){st.players.push(q);n++}else if(q.xp>o.xp){Object.assign(o,q);n++}});
+   if(!n)return m('代碼裡沒有新的或更高的進度。');
+   save();m('匯入成功！');setTimeout(done,600)}catch(e){m('代碼不正確，請重新複製完整的代碼。')}};
+}
+function login(){
+ clearTimeout(T);
+ app.innerHTML=`<h1>👤 選擇玩家</h1><p class="mu">輸入暱稱建立檔案，經驗值和成績會記在這個暱稱底下（只存在這台裝置的瀏覽器裡）。</p>
+ ${st.players.length?`<h3>已有的玩家</h3><div class="grid">${st.players.map((p,i)=>`<button data-i="${i}">${esc(p.n)}<br><span class="mu">Lv.${Math.floor(p.xp/100)+1}</span></button>`).join('')}</div>`:''}
+ <h3>建立新玩家</h3><div class="card"><input id="nm" maxlength="12" placeholder="輸入暱稱（最多12字）"><button class="go" id="ok">建立並開始</button><div id="msg" class="mu"></div></div>${warn()}${box()}`;
+ app.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{st.cur=st.players[b.dataset.i].n;save();home()});
+ const m=t=>{document.getElementById('msg').textContent=t};
+ const go=()=>{const n=document.getElementById('nm').value.trim();
+  if(!n)return m('請先輸入暱稱');
+  if(st.players.some(p=>p.n==n))return m('這個暱稱已經有人用了，請換一個，或點上面的玩家。');
+  const first=!st.players.length;
+  st.players.push({n,xp:first?(st.xp||0):0,g:0,w:0});if(first)st.xp=0;
+  st.cur=n;save();home()};
+ document.getElementById('ok').onclick=go;bindBox(login);
+ document.getElementById('nm').onkeydown=e=>{if(e.key=='Enter')go()};
+}
+function home(){clearTimeout(T);if(!me())return login();
+ const p=me(),lv=Math.floor(p.xp/100)+1,subs=['全部',...new Set(all().map(q=>q[0]))];
+ app.innerHTML=`<h1>⚔️ 段考闖關王</h1><p class="mu">答對就攻擊怪物，答錯會被反擊。打倒Boss、衝高等級！</p>
+ <div class="card"><div class="top"><b>👤 ${esc(p.n)}${tt()}</b><button class="sm" id="sw">切換玩家</button></div><b>Lv.${lv}</b> <span class="mu">累計 ${p.xp} XP</span><div class="bar"><i style="width:${p.xp%100}%"></i></div><span class="mu">已挑戰 ${p.g} 次，通關 ${p.w} 次　💰 ${p.coins} 金幣</span></div>
+ <button class="go" id="shp" style="margin:0 0 4px">🛒 商店</button><h3>選擇關卡（每關隨機抽10題）</h3><div class="grid">${subs.map(s=>`<button data-s="${esc(s)}">${ico[s]||'📚'} ${esc(s)}</button>`).join('')}</div>
+ <p class="mu">題目為一般國中內容，可能和你的課本略有差異，請以課本為準。</p>${warn()}${box()}`;
+ app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>start(b.dataset.s));document.getElementById('sw').onclick=login;document.getElementById('shp').onclick=()=>shop();bindBox(home);
+}
+function start(s){
+ const pool=shuf(all().filter(q=>s=='全部'||q[0]==s)).slice(0,10);
+ G={s,pool,i:0,hp:3,mh:100,combo:0,best:0,ok:0,xp:0,wrong:[]};ask();
+}
+function ask(){
+ const q=G.pool[G.i],o=shuf(q[2].map((t,k)=>({t,c:k==q[3]})));
+ app.innerHTML=`<div class="top"><span id="hp">${'❤️'.repeat(G.hp)}</span><span>🔥 連擊 ${G.combo}</span><span>${G.i+1}/${G.pool.length}</span><button class="sm" id="gu">🏳️ 放棄</button></div>
+ <div class="mon"><div id="m">${skin()||mons[G.s]||'🐲'}</div><div class="bar red"><i style="width:${G.mh}%"></i></div></div>
+ <div class="grid"><button class="sm" id="uh">🧪 補血 ×${me().inv.h}</button><button class="sm" id="uf">✂️ 刪去選項 ×${me().inv.f}</button></div><div class="card"><span class="tag">${esc(q[0])}</span><h2>${esc(q[1])}</h2>${o.map(x=>`<button class="opt" data-c="${x.c?1:0}">${esc(x.t)}</button>`).join('')}<div id="fb"></div></div>`;
+ app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>pick(b,q));document.getElementById('gu').onclick=home;
+ const p=me(),uh=document.getElementById('uh'),uf=document.getElementById('uf'),lock=()=>app.querySelector('.opt').disabled;let cut=false;
+ uh.onclick=()=>{if(lock()||!p.inv.h||G.hp>=3)return;p.inv.h--;G.hp++;save();document.getElementById('hp').textContent='❤️'.repeat(G.hp);uh.textContent=`🧪 補血 ×${p.inv.h}`};
+ uf.onclick=()=>{if(lock()||cut||!p.inv.f)return;cut=true;p.inv.f--;save();shuf([...app.querySelectorAll('.opt')].filter(x=>x.dataset.c=='0')).slice(0,2).forEach(x=>x.style.display='none');uf.textContent=`✂️ 刪去選項 ×${p.inv.f}`};
+}
+function pick(b,q){
+ const good=b.dataset.c=='1';
+ app.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(x.dataset.c=='1')x.classList.add('ok');else if(x==b)x.classList.add('no')});document.querySelectorAll('#uh,#uf').forEach(x=>x.disabled=true);
+ if(good){G.ok++;G.combo++;G.best=Math.max(G.best,G.combo);G.xp+=10+Math.min(G.combo,5)*2;G.mh=Math.max(0,G.mh-100/G.pool.length)}
+ else{G.hp--;G.combo=0;G.wrong.push(q);document.getElementById('m').classList.add('shake')}
+ const last=G.i+1>=G.pool.length||G.hp<=0;
+ document.getElementById('fb').innerHTML=`<p>${good?'✅ 命中！':'💥 被反擊了！'}</p>`;
+ T=setTimeout(()=>{if(last)end();else{G.i++;ask()}},1000);
+}
+function end(){
+ const win=G.hp>0,p=me();if(win)G.xp+=30;G.coin=G.ok*5+(win?20:0);p.xp+=G.xp;p.coins+=G.coin;p.g++;if(win)p.w++;save();
+ app.innerHTML=`<div class="mon"><div>${win?'🏆':'💀'}</div><h1>${win?'打倒Boss！':'挑戰失敗⋯'}</h1></div>
+ <div class="card">答對 ${G.ok} 題　最高連擊 ${G.best}<br>獲得 <b>${G.xp} XP</b>${win?'（含通關獎勵30）':''}　💰 <b>${G.coin}</b> 金幣<br><span class="mu">目前 Lv.${Math.floor(p.xp/100)+1}</span></div>
+ ${G.wrong.length?`<h3>錯題回顧</h3>${G.wrong.map(q=>`<div class="card"><b>${esc(q[1])}</b><br>答案：${esc(q[2][q[3]])}<br><span class="mu">${esc(q[4])}</span></div>`).join('')}`:'<p>全對！太強了 🎉</p>'}
+ <button class="go" id="again">再挑戰一次</button><button class="go" id="hm" style="background:var(--card);color:var(--tx);border-color:var(--bd)">回首頁</button>`;
+ document.getElementById('again').onclick=()=>start(G.s);document.getElementById('hm').onclick=home;
+}
+home();
+</script></body></html>
